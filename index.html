@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>AR World Lock Viewer</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #000;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    /* Setup Panel (Disappears completely after Save & Lock) */
+    #setup-ui {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+    }
+
+    #setup-ui.locked {
+      display: none !important;
+    }
+
+    .panel {
+      pointer-events: auto;
+      background: rgba(10, 15, 24, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 16px;
+      padding: 14px;
+      color: #eef9ff;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .top-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 420px;
+      width: 100%;
+      align-self: center;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    label.file-btn {
+      flex: 1;
+      text-align: center;
+      background: rgba(0, 240, 255, 0.14);
+      color: #00f0ff;
+      border: 1px solid #00f0ff;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    button {
+      background: rgba(0, 240, 255, 0.14);
+      color: #00f0ff;
+      border: 1px solid #00f0ff;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:active {
+      background: #00f0ff;
+      color: #04080f;
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: #cfefff;
+    }
+
+    .slider-wrap span.val {
+      min-width: 46px;
+      text-align: right;
+      color: #00f0ff;
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: #00f0ff;
+      height: 6px;
+    }
+
+    #hint {
+      align-self: center;
+      background: rgba(10, 15, 24, 0.72);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      color: #00f0ff;
+      font-size: 12px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      text-align: center;
+      max-width: 92%;
+    }
+
+    .bottom-panel {
+      display: flex;
+      gap: 10px;
+      max-width: 420px;
+      width: 100%;
+      align-self: center;
+    }
+
+    #btn-save-lock {
+      flex: 1;
+      background: #00f0ff;
+      color: #04080f;
+      border: none;
+      padding: 13px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      border-radius: 12px;
+      box-shadow: 0 0 22px rgba(0, 240, 255, 0.4);
+    }
+
+    /* Fullscreen start overlay before AR begins */
+    #start-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: #05080f;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      color: #fff;
+    }
+
+    #start-overlay h2 {
+      color: #00f0ff;
+      margin: 0 0 8px;
+      font-size: 22px;
+    }
+
+    #start-overlay p {
+      color: #9bb4c9;
+      font-size: 13px;
+      max-width: 320px;
+      margin: 0 0 22px;
+      line-height: 1.5;
+    }
+
+    #btn-start {
+      background: #00f0ff;
+      color: #04080f;
+      border: none;
+      padding: 14px 28px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 800;
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.45);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Start & Fullscreen Trigger -->
+  <div id="start-overlay">
+    <h2>AR WORLD LOCK</h2>
+    <p>GLB model upload karein, size aur zameen par jagah set karein, aur lock karke free move karein.</p>
+    <button id="btn-start">ENTER FULLSCREEN AR</button>
+  </div>
+
+  <!-- Setup & Adjust Controls (Hidden completely after Save & Lock) -->
+  <div id="setup-ui">
+    <div class="panel top-panel">
+      <div class="row">
+        <label class="file-btn" for="glb-upload">📁 Upload .GLB File</label>
+        <input type="file" id="glb-upload" accept=".glb,model/gltf-binary">
+        <button id="btn-rotate">↻ Rotate 45°</button>
+      </div>
+
+      <div class="slider-wrap">
+        <span>Size</span>
+        <input type="range" id="size-range" min="0.05" max="3.0" step="0.05" value="0.50">
+        <span class="val" id="size-label">0.50x</span>
+      </div>
+
+      <div class="slider-wrap">
+        <span>Height</span>
+        <input type="range" id="height-range" min="-0.5" max="0.5" step="0.01" value="0.00">
+        <span class="val" id="height-label">0.00m</span>
+      </div>
+    </div>
+
+    <div id="hint">Zameen par ring aane dein aur tap karke model rakhein</div>
+
+    <div class="panel bottom-panel">
+      <button id="btn-reposition">📍 Re-Place</button>
+      <button id="btn-save-lock">🔒 SAVE & LOCK AR</button>
+    </div>
+  </div>
+
+  <!-- A-Frame WebXR Scene -->
+  <a-scene
+    id="scene"
+    webxr="requiredFeatures: hit-test,local-floor; optionalFeatures: dom-overlay; overlayElement: #setup-ui;"
+    renderer="colorManagement: true; physicallyCorrectLights: true; antialias: true; shadowMapEnabled: true; toneMapping: aces; exposure: 1.15;"
+    vr-mode-ui="enabled: false"
+    world-lock-controller>
+
+    <!-- Realistic Lighting & Shadows -->
+    <a-light type="hemisphere" color="#ffffff" ground-color="#3b4856" intensity="0.9"></a-light>
+    <a-light type="directional" position="2 6 3" intensity="1.65" cast-shadow="true"
+             shadow-mapSize-width="2048" shadow-mapSize-height="2048"
+             shadow-camera-left="-4" shadow-camera-right="4"
+             shadow-camera-top="4" shadow-camera-bottom="-4"
+             shadow-bias="-0.0005"></a-light>
+
+    <!-- Camera (Moves freely with user's physical phone movement in local-floor space) -->
+    <a-entity id="rig">
+      <a-camera position="0 1.6 0" look-controls="enabled: true"></a-camera>
+    </a-entity>
+
+    <!-- Ground Placement Ring (Visible only during setup/re-place) -->
+    <a-entity id="reticle" visible="false">
+      <a-ring rotation="-90 0 0" radius-inner="0.09" radius-outer="0.12" color="#00f0ff" material="shader: flat;"></a-ring>
+      <a-circle rotation="-90 0 0" radius="0.02" color="#00f0ff" material="shader: flat;"></a-circle>
+    </a-entity>
+
+    <!-- World-Anchored Model Container -->
+    <a-entity id="world-anchor" position="0 0 -1.5" visible="true">
+      <a-entity id="user-model" scale="0.50 0.50 0.50" shadow="cast: true; receive: true"></a-entity>
+      <!-- Ground Shadow Plane under model -->
+      <a-plane rotation="-90 0 0" width="6" height="6" position="0 0.001 0"
+               material="shader: shadow; opacity: 0.48;" shadow="receive: true"></a-plane>
+    </a-entity>
+  </a-scene>
+
+  <script>
+    const scene = document.getElementById('scene');
+    const startOverlay = document.getElementById('start-overlay');
+    const setupUI = document.getElementById('setup-ui');
+    const fileInput = document.getElementById('glb-upload');
+    const sizeRange = document.getElementById('size-range');
+    const sizeLabel = document.getElementById('size-label');
+    const heightRange = document.getElementById('height-range');
+    const heightLabel = document.getElementById('height-label');
+    const worldAnchor = document.getElementById('world-anchor');
+    const userModel = document.getElementById('user-model');
+    const reticle = document.getElementById('reticle');
+    const hint = document.getElementById('hint');
+
+    let isLocked = false;
+    let isPlacing = false;
+    let baseGroundY = 0;
+    let currentBlobUrl = null;
+    let tapTimes = [];
+
+    // Request Fullscreen helper
+    async function goFullscreen() {
+      const el = document.documentElement;
+      try {
+        if (!document.fullscreenElement && el.requestFullscreen) {
+          await el.requestFullscreen();
+        }
+      } catch (e) {}
+    }
+
+    // Attempt fullscreen on load (works on some browsers)
+    window.addEventListener('load', () => {
+      goFullscreen();
+    });
+
+    // Start button: Fullscreen + Enter WebXR AR
+    document.getElementById('btn-start').addEventListener('click', async () => {
+      await goFullscreen();
+      startOverlay.style.display = 'none';
+      isPlacing = true;
+      if (scene.enterAR) {
+        try {
+          await scene.enterAR();
+        } catch (err) {
+          hint.innerText = "AR session ke liye HTTPS aur ARCore support zaroori hai.";
+        }
+      }
+    });
+
+    // Upload any .GLB file from device
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      if (currentBlobUrl) {
+        URL.revokeObjectURL(currentBlobUrl);
+      }
+      currentBlobUrl = URL.createObjectURL(file);
+      hint.innerText = `Loading ${file.name}...`;
+      userModel.setAttribute('gltf-model', currentBlobUrl);
+    });
+
+    userModel.addEventListener('model-loaded', () => {
+      const mesh = userModel.getObject3D('mesh');
+      if (mesh) {
+        mesh.traverse((node) => {
+          if (node.isMesh) {
+            node.castShadow = true;
+            node.receiveShadow = true;
+            if (node.material) {
+              node.material.envMapIntensity = 1.25;
+              node.material.needsUpdate = true;
+            }
+          }
+        });
+      }
+      hint.innerText = "Size/Height set karein, phir SAVE & LOCK dabayein";
+    });
+
+    // Size Slider
+    sizeRange.addEventListener('input', (e) => {
+      const s = parseFloat(e.target.value);
+      sizeLabel.innerText = `${s.toFixed(2)}x`;
+      userModel.setAttribute('scale', `${s} ${s} ${s}`);
+    });
+
+    // Fine Height Adjust Slider (so wheels/base touch exact ground)
+    heightRange.addEventListener('input', (e) => {
+      const h = parseFloat(e.target.value);
+      heightLabel.innerText = `${h >= 0 ? '+' : ''}${h.toFixed(2)}m`;
+      const pos = worldAnchor.getAttribute('position');
+      worldAnchor.setAttribute('position', `${pos.x} ${baseGroundY + h} ${pos.z}`);
+    });
+
+    // Rotate Model by 45 deg
+    document.getElementById('btn-rotate').addEventListener('click', () => {
+      const rot = worldAnchor.getAttribute('rotation');
+      worldAnchor.setAttribute('rotation', `${rot.x} ${(rot.y + 45) % 360} ${rot.z}`);
+    });
+
+    // Re-Place on Ground
+    document.getElementById('btn-reposition').addEventListener('click', () => {
+      isLocked = false;
+      isPlacing = true;
+      setupUI.classList.remove('locked');
+      hint.innerText = "Zameen par ring aane dein aur tap karke rakhein";
+    });
+
+    // SAVE & LOCK: Hide all controls for completely clean full-screen AR
+    document.getElementById('btn-save-lock').addEventListener('click', async () => {
+      isLocked = true;
+      isPlacing = false;
+      reticle.setAttribute('visible', 'false');
+      await goFullscreen();
+      setupUI.classList.add('locked');
+    });
+
+    // Secret 3-tap anywhere on screen to bring setup back if needed
+    document.addEventListener('touchend', () => {
+      if (!isLocked) return;
+      const now = Date.now();
+      tapTimes = tapTimes.filter(t => now - t < 700);
+      tapTimes.push(now);
+      if (tapTimes.length >= 3) {
+        tapTimes = [];
+        isLocked = false;
+        setupUI.classList.remove('locked');
+        hint.innerText = "Setup unlocked";
+      }
+    });
+
+    // WebXR Hit-Test for Ground Placement
+    AFRAME.registerComponent('world-lock-controller', {
+      init() {
+        this.hitSource = null;
+        this.viewerSpace = null;
+        this.refSpace = null;
+
+        this.el.sceneEl.renderer.xr.addEventListener('sessionstart', async () => {
+          const session = this.el.sceneEl.renderer.xr.getSession();
+          this.viewerSpace = await session.requestReferenceSpace('viewer');
+          this.refSpace = this.el.sceneEl.renderer.xr.getReferenceSpace();
+          this.hitSource = await session.requestHitTestSource({ space: this.viewerSpace });
+
+          session.addEventListener('select', () => {
+            if (!isLocked && isPlacing && reticle.getAttribute('visible')) {
+              const p = reticle.getAttribute('position');
+              const hOffset = parseFloat(heightRange.value);
+              baseGroundY = p.y;
+              worldAnchor.setAttribute('position', `${p.x} ${baseGroundY + hOffset} ${p.z}`);
+              worldAnchor.setAttribute('visible', 'true');
+              reticle.setAttribute('visible', 'false');
+              isPlacing = false;
+              hint.innerText = "Model set ho gaya! Ab SAVE & LOCK dabayein";
+            }
+          });
+        });
+
+        this.el.sceneEl.renderer.xr.addEventListener('sessionend', () => {
+          this.hitSource = null;
+        });
+      },
+
+      tick() {
+        if (isLocked || !isPlacing) return;
+        const frame = this.el.sceneEl.frame;
+        if (frame && this.hitSource) {
+          const hits = frame.getHitTestResults(this.hitSource);
+          if (hits.length > 0) {
+            const pose = hits[0].getPose(this.refSpace);
+            if (pose) {
+              reticle.setAttribute('visible', 'true');
+              reticle.setAttribute('position', pose.transform.position);
+            }
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
