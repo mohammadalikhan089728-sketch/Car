@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>3D Orbit & Walk Around Studio</title>
+  <title>Real World-Locked 3D AR</title>
   <script type="importmap">
     {
       "imports": {
@@ -26,53 +26,35 @@
       width: 100vw;
       height: 100vh;
       overflow: hidden;
-      background: #000;
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      touch-action: none;
+      background: #05080f;
+      font-family: system-ui, -apple-system, sans-serif;
     }
 
-    #cam-video {
+    #overlay {
       position: fixed;
       inset: 0;
-      width: 100vw;
-      height: 100vh;
-      object-fit: cover;
-      z-index: 1;
-    }
-
-    #view-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      z-index: 2;
-    }
-
-    #hud {
-      position: fixed;
-      inset: 0;
-      z-index: 10;
+      z-index: 20;
       pointer-events: none;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 12px;
+      padding: 16px;
     }
 
-    #hud.hidden-ui {
+    #overlay.clean-lock {
       display: none !important;
     }
 
-    .box {
+    .glass-card {
       pointer-events: auto;
-      background: rgba(8, 13, 22, 0.75);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      background: rgba(10, 16, 26, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid rgba(0, 240, 255, 0.35);
-      border-radius: 14px;
-      padding: 10px;
-      color: #eef8ff;
-      max-width: 440px;
+      border-radius: 16px;
+      padding: 12px;
+      color: #eef9ff;
+      max-width: 420px;
       width: 100%;
       align-self: center;
     }
@@ -81,49 +63,51 @@
       display: flex;
       gap: 8px;
       align-items: center;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
 
     .row:last-child {
       margin-bottom: 0;
     }
 
-    label.pick-file {
+    label.file-btn {
       flex: 1;
       text-align: center;
       background: rgba(0, 240, 255, 0.16);
       color: #00f0ff;
       border: 1px solid #00f0ff;
       border-radius: 10px;
-      padding: 9px 10px;
-      font-size: 12px;
+      padding: 10px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
     }
 
-    input[type="file"] { display: none; }
+    input[type="file"] {
+      display: none;
+    }
 
     button {
       background: rgba(0, 240, 255, 0.14);
       color: #00f0ff;
       border: 1px solid #00f0ff;
       border-radius: 10px;
-      padding: 8px 10px;
+      padding: 10px 12px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
     }
 
-    button:active, button.active {
+    button:active {
       background: #00f0ff;
-      color: #050912;
+      color: #05080f;
     }
 
     .slider-row {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 12px;
+      gap: 10px;
+      font-size: 13px;
     }
 
     .slider-row span.val {
@@ -138,40 +122,34 @@
       accent-color: #00f0ff;
     }
 
-    .grid-4 {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-
-    .lock-btn {
+    #lock-btn {
       width: 100%;
       background: #00f0ff;
-      color: #050912;
+      color: #05080f;
       border: none;
-      padding: 11px;
-      font-size: 13px;
+      padding: 13px;
+      font-size: 14px;
       font-weight: 800;
-      border-radius: 11px;
+      border-radius: 12px;
     }
 
-    #msg {
+    #status-pill {
       align-self: center;
-      background: rgba(8, 13, 22, 0.75);
-      border: 1px solid rgba(0, 240, 255, 0.3);
+      background: rgba(10, 16, 26, 0.8);
+      border: 1px solid rgba(0, 240, 255, 0.35);
       color: #00f0ff;
-      font-size: 11px;
-      padding: 5px 12px;
+      font-size: 12px;
+      padding: 7px 14px;
       border-radius: 999px;
       text-align: center;
+      max-width: 92%;
     }
 
-    #start-gate {
+    #start-screen {
       position: fixed;
       inset: 0;
-      z-index: 30;
-      background: rgba(5, 8, 15, 0.96);
+      z-index: 50;
+      background: #05080f;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -181,77 +159,68 @@
       color: #fff;
     }
 
-    #start-gate h2 {
+    #start-screen h2 {
       color: #00f0ff;
-      margin: 0 0 8px;
+      margin: 0 0 10px;
     }
 
-    #start-gate p {
-      color: #a5bfd4;
+    #start-screen p {
+      color: #a8c0d4;
       font-size: 13px;
       max-width: 330px;
       line-height: 1.5;
-      margin: 0 0 18px;
+      margin: 0 0 20px;
     }
 
-    #btn-start {
+    #btn-ar-start {
       background: #00f0ff;
-      color: #050912;
+      color: #05080f;
       border: none;
-      padding: 13px 26px;
-      font-size: 14px;
+      padding: 14px 26px;
+      font-size: 15px;
       font-weight: 800;
       border-radius: 12px;
       margin-bottom: 10px;
     }
 
-    #err-text {
-      color: #ff7c7c;
+    #err-box {
+      color: #ff8080;
       font-size: 12px;
       max-width: 330px;
-      margin-top: 8px;
+      margin-top: 10px;
+      line-height: 1.4;
     }
   </style>
 </head>
 <body>
 
-  <video id="cam-video" autoplay playsinline muted></video>
-  <canvas id="view-canvas"></canvas>
-
-  <div id="start-gate">
-    <h2>CAMERA & 3D VIEW</h2>
-    <p>Camera allow karein. Model ek jagah fixed rahega aur aap chaaron taraf ghoom kar, paas-door jaakar dekh sakenge.</p>
-    <button id="btn-start">ALLOW CAMERA & START</button>
-    <button id="btn-chrome">OPEN IN CHROME</button>
-    <div id="err-text"></div>
+  <div id="start-screen">
+    <h2>REAL WORLD 3D LOCK</h2>
+    <p>Google Chrome mein kholein. Zameen scan karke bike/car ko ek jagah lock karein, phir chaaron taraf ghoom kar video banayein.</p>
+    <button id="btn-ar-start">START REAL AR</button>
+    <button id="btn-chrome">OPEN IN GOOGLE CHROME</button>
+    <div id="err-box"></div>
   </div>
 
-  <div id="hud">
-    <div class="box">
+  <div id="overlay">
+    <div class="glass-card">
       <div class="row">
-        <label class="pick-file" for="glb-input">📁 Upload .GLB</label>
-        <input type="file" id="glb-input" accept=".glb,model/gltf-binary">
-        <button id="btn-gyro" class="active">📱 Gyro: ON</button>
-        <button id="btn-center">🎯 Reset</button>
+        <label class="file-btn" for="glb-picker">📁 Upload .GLB</label>
+        <input type="file" id="glb-picker" accept=".glb,model/gltf-binary">
+        <button id="btn-turn">↻ 45°</button>
+        <button id="btn-move-again">📍 Re-Place</button>
       </div>
-
       <div class="slider-row">
-        <span>Model Size</span>
-        <input type="range" id="sl-scale" min="0.1" max="2.5" step="0.05" value="0.80">
-        <span class="val" id="val-scale">0.80x</span>
+        <span>Size</span>
+        <input type="range" id="size-range" min="0.05" max="2.5" step="0.05" value="0.50">
+        <span class="val" id="size-val">0.50x</span>
       </div>
     </div>
 
-    <div id="msg">1 finger drag se ghoomein | Paas/Door se nazdeek-door jayein</div>
+    <div id="status-pill">Camera ko zameen ki taraf hila kar scan karein...</div>
 
-    <div class="box">
-      <div class="grid-4">
-        <button class="act-btn" data-act="in">🔍 Paas</button>
-        <button class="act-btn" data-act="out">🔎 Door</button>
-        <button class="act-btn" data-act="left">⬅ Bayein</button>
-        <button class="act-btn" data-act="right">➡ Dayein</button>
-      </div>
-      <button class="lock-btn" id="btn-lock">🔒 SAVE & LOCK (NO BUTTONS)</button>
+    <div class="glass-card">
+      <button id="lock-btn">🔒 SAVE & LOCK (CLEAN SCREEN)</button>
     </div>
   </div>
 
@@ -260,175 +229,205 @@
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-    const videoEl = document.getElementById('cam-video');
-    const canvasEl = document.getElementById('view-canvas');
-    const startGate = document.getElementById('start-gate');
-    const errText = document.getElementById('err-text');
-    const hudEl = document.getElementById('hud');
-    const msgEl = document.getElementById('msg');
-    const slScale = document.getElementById('sl-scale');
-    const valScale = document.getElementById('val-scale');
-    const btnGyro = document.getElementById('btn-gyro');
+    const startScreen = document.getElementById('start-screen');
+    const errBox = document.getElementById('err-box');
+    const overlay = document.getElementById('overlay');
+    const statusPill = document.getElementById('status-pill');
+    const sizeRange = document.getElementById('size-range');
+    const sizeVal = document.getElementById('size-val');
 
-    let isLocked = false;
-    let gyroEnabled = true;
-    let blobUrl = null;
-    let multiTap = [];
+    let xrSession = null;
+    let hitTestSource = null;
+    let hitTestSourceRequested = false;
+    let modelPlaced = false;
+    let screenLocked = false;
+    let currentBlob = null;
+    let tapList = [];
 
-    const act = { in: false, out: false, left: false, right: false };
-
-    // Renderer with realistic PBR reflections
-    const renderer = new THREE.WebGLRenderer({
-      canvas: canvasEl,
-      alpha: true,
-      antialias: true,
-      powerPreference: 'high-performance'
-    });
+    // Three.js Renderer with WebXR enabled
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.2;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.xr.enabled = true;
+    document.body.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.01, 40);
 
-    // Procedural studio/outdoor environment map for crisp metallic & glass reflections
+    // Realistic Metallic/Paint Reflection Environment
     const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = envTex;
-    scene.environmentIntensity = 1.15;
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 1.2;
 
-    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.05, 100);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x3b4958, 1.0));
+    const sunLight = new THREE.DirectionalLight(0xfff8ec, 2.0);
+    sunLight.position.set(2, 6, 3);
+    scene.add(sunLight);
 
-    // Fixed world position of the car/bike/character (never moves when user walks around)
-    const fixedWorldPos = new THREE.Vector3(0, -0.65, 0);
+    // Ground target ring (Reticle)
+    const reticle = new THREE.Mesh(
+      new THREE.RingGeometry(0.09, 0.12, 32).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0x00f0ff, side: THREE.DoubleSide })
+    );
+    reticle.matrixAutoUpdate = false;
+    reticle.visible = false;
+    scene.add(reticle);
+
+    // World-locked anchor group (stays fixed in real physical room coordinates)
+    const worldAnchor = new THREE.Group();
+    worldAnchor.visible = false;
+    scene.add(worldAnchor);
+
     const modelGroup = new THREE.Group();
-    modelGroup.position.copy(fixedWorldPos);
-    scene.add(modelGroup);
+    modelGroup.scale.setScalar(0.50);
+    worldAnchor.add(modelGroup);
 
-    const modelHolder = new THREE.Group();
-    modelHolder.scale.setScalar(0.80);
-    modelGroup.add(modelHolder);
+    // Soft ground contact shadow under model
+    const shCanvas = document.createElement('canvas');
+    shCanvas.width = 256;
+    shCanvas.height = 256;
+    const ctx = shCanvas.getContext('2d');
+    const g = ctx.createRadialGradient(128, 128, 10, 128, 128, 120);
+    g.addColorStop(0, 'rgba(0,0,0,0.6)');
+    g.addColorStop(0.65, 'rgba(0,0,0,0.2)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
 
-    // Soft contact shadow directly under the fixed model
-    const shadowCanvas = document.createElement('canvas');
-    shadowCanvas.width = 256;
-    shadowCanvas.height = 256;
-    const sCtx = shadowCanvas.getContext('2d');
-    const grad = sCtx.createRadialGradient(128, 128, 12, 128, 128, 120);
-    grad.addColorStop(0, 'rgba(0,0,0,0.62)');
-    grad.addColorStop(0.6, 'rgba(0,0,0,0.22)');
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    sCtx.fillStyle = grad;
-    sCtx.fillRect(0, 0, 256, 256);
-
-    const shadowPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.5, 3.5),
+    const groundShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 3.2).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({
-        map: new THREE.CanvasTexture(shadowCanvas),
+        map: new THREE.CanvasTexture(shCanvas),
         transparent: true,
         depthWrite: false
       })
     );
-    shadowPlane.rotation.x = -Math.PI / 2;
-    shadowPlane.position.y = 0.002;
-    modelGroup.add(shadowPlane);
+    groundShadow.position.y = 0.002;
+    worldAnchor.add(groundShadow);
 
-    // Lighting
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x384654, 1.0));
-    const keyLight = new THREE.DirectionalLight(0xfff6e5, 2.0);
-    keyLight.position.set(3, 6, 4);
-    keyLight.castShadow = true;
-    scene.add(keyLight);
+    // Default placeholder box until user uploads .glb
+    const placeholder = new THREE.Mesh(
+      new THREE.BoxGeometry(0.6, 0.4, 1.1),
+      new THREE.MeshStandardMaterial({ color: 0x00f0ff, metalness: 0.7, roughness: 0.25 })
+    );
+    placeholder.position.y = 0.2;
+    modelGroup.add(placeholder);
 
-    const rimLight = new THREE.DirectionalLight(0x9ad8ff, 0.9);
-    rimLight.position.set(-4, 3, -3);
-    scene.add(rimLight);
-
-    // Spherical orbit around the fixed model (so walking closer never shrinks the model!)
-    let orbitYaw = 0;       // horizontal angle around model
-    let orbitPitch = 0.22;   // vertical angle
-    let orbitRadius = 3.2;   // physical distance from model center
-    let gyroOffsetYaw = 0;
-    let gyroOffsetPitch = 0;
-    let baseBeta = null;
-    let baseGamma = null;
-
-    // Load .GLB model
-    const gltfLoader = new GLTFLoader();
-    document.getElementById('glb-input').addEventListener('change', (e) => {
+    // Upload .GLB
+    const loader = new GLTFLoader();
+    document.getElementById('glb-picker').addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      if (blobUrl) URL.revokeObjectURL(blobUrl);
-      blobUrl = URL.createObjectURL(file);
-      msgEl.textContent = `Loading ${file.name}...`;
+      if (currentBlob) URL.revokeObjectURL(currentBlob);
+      currentBlob = URL.createObjectURL(file);
+      statusPill.textContent = `Loading ${file.name}...`;
 
-      gltfLoader.load(
-        blobUrl,
+      loader.load(
+        currentBlob,
         (gltf) => {
-          while (modelHolder.children.length > 0) {
-            modelHolder.remove(modelHolder.children[0]);
+          while (modelGroup.children.length > 0) {
+            modelGroup.remove(modelGroup.children[0]);
           }
-          gltf.scene.traverse((child) => {
-            if (child.isMesh) {
-              child.castShadow = true;
-              child.receiveShadow = true;
-              if (child.material) {
-                child.material.envMapIntensity = 1.35;
-                child.material.needsUpdate = true;
-              }
+          gltf.scene.traverse((obj) => {
+            if (obj.isMesh && obj.material) {
+              obj.material.envMapIntensity = 1.35;
+              obj.material.needsUpdate = true;
             }
           });
-          modelHolder.add(gltf.scene);
-          msgEl.textContent = `${file.name} ek jagah fixed hai! Ghoom kar dekhein`;
+          modelGroup.add(gltf.scene);
+          statusPill.textContent = modelPlaced
+            ? `${file.name} locked! SAVE & LOCK dabayein`
+            : `Zameen par ring par tap karke ${file.name} rakhein`;
         },
         undefined,
         () => {
-          msgEl.textContent = "GLB load nahi ho paya. Sahi .glb file chunein.";
+          statusPill.textContent = "GLB load error! Sahi .glb file chunein.";
         }
       );
     });
 
-    // Camera permission + Gyro permission
-    async function initCameraAndSensors() {
-      errText.textContent = '';
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        errText.textContent = "Camera access ke liye 'OPEN IN CHROME' dabayein.";
+    sizeRange.addEventListener('input', () => {
+      const s = parseFloat(sizeRange.value);
+      sizeVal.textContent = `${s.toFixed(2)}x`;
+      modelGroup.scale.setScalar(s);
+    });
+
+    document.getElementById('btn-turn').addEventListener('click', () => {
+      modelGroup.rotation.y += THREE.MathUtils.degToRad(45);
+    });
+
+    document.getElementById('btn-move-again').addEventListener('click', () => {
+      modelPlaced = false;
+      statusPill.textContent = "Zameen par ring aane dein aur tap karein";
+    });
+
+    document.getElementById('lock-btn').addEventListener('click', () => {
+      screenLocked = true;
+      reticle.visible = false;
+      overlay.classList.add('clean-lock');
+    });
+
+    // Triple tap anywhere to bring controls back
+    document.addEventListener('touchend', () => {
+      if (!screenLocked) return;
+      const now = Date.now();
+      tapList = tapList.filter(t => now - t < 700);
+      tapList.push(now);
+      if (tapList.length >= 3) {
+        tapList = [];
+        screenLocked = false;
+        overlay.classList.remove('clean-lock');
+      }
+    });
+
+    // Start Real WebXR AR Session
+    document.getElementById('btn-ar-start').addEventListener('click', async () => {
+      errBox.textContent = '';
+      if (!navigator.xr) {
+        errBox.textContent = "Is browser mein WebXR AR support nahi hai. 'OPEN IN GOOGLE CHROME' dabayein.";
+        return;
+      }
+
+      const supported = await navigator.xr.isSessionSupported('immersive-ar').catch(() => false);
+      if (!supported) {
+        errBox.textContent = "ARCore / WebXR supported nahi mila. Google Chrome use karein aur Play Store se 'Google Play Services for AR' install/update karein.";
         return;
       }
 
       try {
-        if (videoEl.srcObject) {
-          videoEl.srcObject.getTracks().forEach(t => t.stop());
-        }
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
-          audio: false
+        xrSession = await navigator.xr.requestSession('immersive-ar', {
+          requiredFeatures: ['hit-test', 'local-floor'],
+          optionalFeatures: ['dom-overlay'],
+          domOverlay: { root: overlay }
         });
-        videoEl.srcObject = stream;
-        await videoEl.play();
 
-        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-          try { await DeviceOrientationEvent.requestPermission(); } catch (_) {}
-        }
+        renderer.xr.setReferenceSpaceType('local-floor');
+        await renderer.xr.setSession(xrSession);
+        startScreen.style.display = 'none';
 
-        startGate.style.display = 'none';
-        msgEl.textContent = "Camera ON! Model fixed hai, aap ghoom kar dekhein";
+        // Tap on detected floor to anchor model in real world
+        xrSession.addEventListener('select', () => {
+          if (!screenLocked && !modelPlaced && reticle.visible) {
+            worldAnchor.position.setFromMatrixPosition(reticle.matrix);
+            worldAnchor.visible = true;
+            reticle.visible = false;
+            modelPlaced = true;
+            statusPill.textContent = "Model zameen par lock ho gaya! Size set karke SAVE & LOCK dabayein";
+          }
+        });
+
+        xrSession.addEventListener('end', () => {
+          xrSession = null;
+          hitTestSourceRequested = false;
+          hitTestSource = null;
+          startScreen.style.display = 'flex';
+        });
       } catch (err) {
-        errText.textContent =
-          "Camera permission allow nahi hui. Phone Settings -> Apps -> Browser -> Permissions -> Camera Allow karein.";
+        errBox.textContent = "AR start nahi ho paya. Chrome mein Camera permission Allow karein.";
       }
-    }
-
-    document.getElementById('btn-start').addEventListener('click', async () => {
-      try {
-        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-          await document.documentElement.requestFullscreen();
-        }
-      } catch (_) {}
-      await initCameraAndSensors();
     });
 
     document.getElementById('btn-chrome').addEventListener('click', () => {
@@ -436,170 +435,36 @@
       window.location.href = `intent://${cleanUrl}#Intent;scheme=https;package=com.android.chrome;end`;
     });
 
-    // Gyroscope support when moving phone in hand
-    window.addEventListener('deviceorientation', (e) => {
-      if (!gyroEnabled || isLocked) return;
-      if (e.beta === null || e.gamma === null) return;
-      if (baseBeta === null) {
-        baseBeta = e.beta;
-        baseGamma = e.gamma;
-        return;
-      }
-      gyroOffsetYaw = THREE.MathUtils.degToRad((e.gamma - baseGamma) * 0.6);
-      gyroOffsetPitch = THREE.MathUtils.degToRad((e.beta - baseBeta) * 0.45);
-    });
+    renderer.setAnimationLoop((_, frame) => {
+      if (frame && xrSession) {
+        const refSpace = renderer.xr.getReferenceSpace();
 
-    btnGyro.addEventListener('click', () => {
-      gyroEnabled = !gyroEnabled;
-      baseBeta = null;
-      baseGamma = null;
-      gyroOffsetYaw = 0;
-      gyroOffsetPitch = 0;
-      btnGyro.classList.toggle('active', gyroEnabled);
-      btnGyro.textContent = gyroEnabled ? '📱 Gyro: ON' : '📱 Gyro: OFF';
-    });
-
-    // Model size slider
-    slScale.addEventListener('input', () => {
-      const s = parseFloat(slScale.value);
-      valScale.textContent = `${s.toFixed(2)}x`;
-      modelHolder.scale.setScalar(s);
-    });
-
-    document.getElementById('btn-center').addEventListener('click', () => {
-      orbitYaw = 0;
-      orbitPitch = 0.22;
-      orbitRadius = 3.2;
-      baseBeta = null;
-      baseGamma = null;
-      gyroOffsetYaw = 0;
-      gyroOffsetPitch = 0;
-    });
-
-    // Action buttons (Paas / Door / Bayein / Dayein)
-    document.querySelectorAll('.act-btn').forEach(btn => {
-      const k = btn.dataset.act;
-      const down = (e) => { e.preventDefault(); act[k] = true; btn.classList.add('active'); };
-      const up = (e) => { e.preventDefault(); act[k] = false; btn.classList.remove('active'); };
-      btn.addEventListener('touchstart', down, { passive: false });
-      btn.addEventListener('touchend', up, { passive: false });
-      btn.addEventListener('touchcancel', up, { passive: false });
-      btn.addEventListener('mousedown', down);
-      btn.addEventListener('mouseup', up);
-      btn.addEventListener('mouseleave', up);
-    });
-
-    // 1-finger drag to walk around model + 2-finger pinch to move closer/farther
-    let prevX = 0;
-    let prevY = 0;
-    let prevPinch = null;
-
-    canvasEl.addEventListener('touchstart', (e) => {
-      if (isLocked) return;
-      if (e.touches.length === 1) {
-        prevX = e.touches[0].clientX;
-        prevY = e.touches[0].clientY;
-        prevPinch = null;
-      } else if (e.touches.length === 2) {
-        prevPinch = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
-      }
-    }, { passive: true });
-
-    canvasEl.addEventListener('touchmove', (e) => {
-      if (isLocked) return;
-      if (e.touches.length === 1 && prevPinch === null) {
-        const dx = e.touches[0].clientX - prevX;
-        const dy = e.touches[0].clientY - prevY;
-        prevX = e.touches[0].clientX;
-        prevY = e.touches[0].clientY;
-
-        orbitYaw -= dx * 0.008;
-        orbitPitch = Math.max(0.05, Math.min(1.35, orbitPitch + dy * 0.006));
-      } else if (e.touches.length === 2) {
-        const dist = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
-        if (prevPinch) {
-          const s = parseFloat(slScale.value);
-          const minDist = Math.max(0.95, 1.35 * s);
-          const maxDist = Math.max(6.5, 8.0 * s);
-          orbitRadius = Math.min(maxDist, Math.max(minDist, orbitRadius * (prevPinch / dist)));
+        if (!hitTestSourceRequested) {
+          xrSession.requestReferenceSpace('viewer').then((viewerSpace) => {
+            xrSession.requestHitTestSource({ space: viewerSpace }).then((source) => {
+              hitTestSource = source;
+            });
+          });
+          hitTestSourceRequested = true;
         }
-        prevPinch = dist;
-      }
-    }, { passive: true });
 
-    // SAVE & LOCK: Hide all controls for completely clean screen
-    document.getElementById('btn-lock').addEventListener('click', async () => {
-      isLocked = true;
-      hudEl.classList.add('hidden-ui');
-      try {
-        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-          await document.documentElement.requestFullscreen();
+        if (hitTestSource && !modelPlaced && !screenLocked) {
+          const results = frame.getHitTestResults(hitTestSource);
+          if (results.length > 0) {
+            const pose = results[0].getPose(refSpace);
+            if (pose) {
+              reticle.visible = true;
+              reticle.matrix.fromArray(pose.transform.matrix);
+              statusPill.textContent = "Zameen mil gayi! Model rakhne ke liye screen tap karein";
+            }
+          } else {
+            reticle.visible = false;
+          }
         }
-      } catch (_) {}
-    });
-
-    // Triple tap anywhere on screen to bring controls back
-    document.addEventListener('touchend', () => {
-      if (!isLocked) return;
-      const now = Date.now();
-      multiTap = multiTap.filter(t => now - t < 700);
-      multiTap.push(now);
-      if (multiTap.length >= 3) {
-        multiTap = [];
-        isLocked = false;
-        hudEl.classList.remove('hidden-ui');
-        msgEl.textContent = "Unlocked";
       }
-    });
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    const targetLook = new THREE.Vector3();
-
-    function animate() {
-      requestAnimationFrame(animate);
-
-      const s = parseFloat(slScale.value);
-      const minRadius = Math.max(0.95, 1.35 * s);
-      const maxRadius = Math.max(6.5, 8.0 * s);
-
-      if (!isLocked) {
-        if (act.left) orbitYaw -= 0.025;
-        if (act.right) orbitYaw += 0.025;
-        if (act.in) orbitRadius = Math.max(minRadius, orbitRadius - 0.04);
-        if (act.out) orbitRadius = Math.min(maxRadius, orbitRadius + 0.04);
-      }
-
-      const yawFinal = orbitYaw + gyroOffsetYaw;
-      const pitchFinal = Math.max(0.05, Math.min(1.35, orbitPitch + gyroOffsetPitch));
-
-      // Keep model strictly fixed at fixedWorldPos while camera orbits around it
-      modelGroup.position.copy(fixedWorldPos);
-
-      const horizDist = Math.cos(pitchFinal) * orbitRadius;
-      camera.position.set(
-        fixedWorldPos.x + Math.sin(yawFinal) * horizDist,
-        fixedWorldPos.y + Math.sin(pitchFinal) * orbitRadius,
-        fixedWorldPos.z + Math.cos(yawFinal) * horizDist
-      );
-
-      targetLook.set(fixedWorldPos.x, fixedWorldPos.y + 0.35 * s, fixedWorldPos.z);
-      camera.lookAt(targetLook);
 
       renderer.render(scene, camera);
-    }
-
-    animate();
+    });
   </script>
 </body>
 </html>
