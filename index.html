@@ -3,8 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>3D Camera Lock Studio</title>
-  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <title>3D Exact Lock Camera</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
   <style>
     * {
       box-sizing: border-box;
@@ -21,65 +28,52 @@
       overflow: hidden;
       background: #000;
       font-family: 'Segoe UI', system-ui, sans-serif;
+      touch-action: none;
     }
 
-    /* Live Rear Camera Video Feed */
-    #cam-video {
+    #cam-feed {
       position: fixed;
       inset: 0;
       width: 100vw;
       height: 100vh;
       object-fit: cover;
       z-index: 1;
-      background: #000;
     }
 
-    /* Transparent 3D Scene Over Camera */
-    a-scene {
-      position: fixed !important;
-      inset: 0;
-      width: 100vw !important;
-      height: 100vh !important;
-      z-index: 2;
-      background: transparent !important;
-    }
-
-    a-scene .a-canvas {
-      background: transparent !important;
-    }
-
-    /* Setup UI */
-    #setup-ui {
+    #gl-canvas {
       position: fixed;
       inset: 0;
-      z-index: 20;
+      width: 100vw;
+      height: 100vh;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    #ui {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
       pointer-events: none;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 14px;
+      padding: 12px;
     }
 
-    #setup-ui.locked {
+    #ui.locked {
       display: none !important;
     }
 
-    .panel {
+    .card {
       pointer-events: auto;
-      background: rgba(8, 14, 24, 0.76);
+      background: rgba(8, 14, 24, 0.78);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       border: 1px solid rgba(0, 240, 255, 0.35);
       border-radius: 14px;
-      padding: 12px;
-      color: #eef9ff;
-    }
-
-    .top-box {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-width: 420px;
+      padding: 10px;
+      color: #effaff;
+      max-width: 440px;
       width: 100%;
       align-self: center;
     }
@@ -88,18 +82,22 @@
       display: flex;
       gap: 8px;
       align-items: center;
-      justify-content: space-between;
+      margin-bottom: 8px;
     }
 
-    label.file-btn {
+    .row:last-child {
+      margin-bottom: 0;
+    }
+
+    label.upload-btn {
       flex: 1;
       text-align: center;
-      background: rgba(0, 240, 255, 0.14);
+      background: rgba(0, 240, 255, 0.15);
       color: #00f0ff;
       border: 1px solid #00f0ff;
       border-radius: 10px;
       padding: 9px 10px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -111,26 +109,27 @@
       color: #00f0ff;
       border: 1px solid #00f0ff;
       border-radius: 10px;
-      padding: 9px 12px;
+      padding: 8px 10px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
     }
 
-    button:active {
+    button:active, button.active {
       background: #00f0ff;
-      color: #04080f;
+      color: #050912;
     }
 
-    .slider-row {
+    .slider-line {
       display: flex;
       align-items: center;
       gap: 8px;
       font-size: 12px;
+      margin-bottom: 6px;
     }
 
-    .slider-row span.val {
-      min-width: 46px;
+    .slider-line span.val {
+      min-width: 48px;
       text-align: right;
       color: #00f0ff;
       font-weight: 700;
@@ -141,37 +140,27 @@
       accent-color: #00f0ff;
     }
 
-    /* Movement pad for moving camera/view around outside the vehicle */
-    .move-bar {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      max-width: 420px;
-      width: 100%;
-      align-self: center;
-    }
-
-    .move-grid {
+    .grid-4 {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 6px;
-      pointer-events: auto;
+      margin-bottom: 6px;
     }
 
-    .move-btn {
-      padding: 9px 6px;
-      font-size: 12px;
-      text-align: center;
-    }
-
-    .move-btn.active {
+    .btn-lock {
+      width: 100%;
       background: #00f0ff;
-      color: #04080f;
+      color: #050912;
+      border: none;
+      padding: 11px;
+      font-size: 13px;
+      font-weight: 800;
+      border-radius: 11px;
     }
 
-    #status-pill {
+    #status {
       align-self: center;
-      background: rgba(8, 14, 24, 0.72);
+      background: rgba(8, 14, 24, 0.78);
       border: 1px solid rgba(0, 240, 255, 0.3);
       color: #00f0ff;
       font-size: 11px;
@@ -180,24 +169,11 @@
       text-align: center;
     }
 
-    #btn-lock {
-      width: 100%;
-      background: #00f0ff;
-      color: #04080f;
-      border: none;
-      padding: 12px;
-      font-size: 14px;
-      font-weight: 800;
-      border-radius: 12px;
-      pointer-events: auto;
-    }
-
-    /* Permission Start Screen */
-    #perm-screen {
+    #perm-gate {
       position: fixed;
       inset: 0;
       z-index: 30;
-      background: rgba(5, 9, 16, 0.95);
+      background: rgba(5, 8, 15, 0.96);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -207,284 +183,412 @@
       color: #fff;
     }
 
-    #perm-screen h2 {
+    #perm-gate h2 {
       color: #00f0ff;
       margin: 0 0 8px;
     }
 
-    #perm-screen p {
-      color: #a6bfd4;
+    #perm-gate p {
+      color: #a7c0d6;
       font-size: 13px;
-      max-width: 320px;
-      margin: 0 0 20px;
+      max-width: 330px;
       line-height: 1.5;
+      margin: 0 0 18px;
     }
 
-    #btn-allow-cam {
+    #btn-grant-cam {
       background: #00f0ff;
-      color: #04080f;
+      color: #050912;
       border: none;
-      padding: 14px 26px;
-      border-radius: 12px;
-      font-size: 15px;
+      padding: 13px 24px;
+      font-size: 14px;
       font-weight: 800;
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+
+    #perm-err {
+      color: #ff7b7b;
+      font-size: 12px;
+      max-width: 330px;
+      margin-top: 8px;
+      line-height: 1.4;
     }
   </style>
 </head>
 <body>
 
-  <!-- Live Camera Feed -->
-  <video id="cam-video" autoplay playsinline muted></video>
+  <video id="cam-feed" autoplay playsinline muted></video>
+  <canvas id="gl-canvas"></canvas>
 
-  <!-- Camera Permission Gate -->
-  <div id="perm-screen">
-    <h2>CAMERA ACCESS</h2>
-    <p>Camera permission allow karein. Model bahar se set hoga aur aap aage-peeche, nazdeek-door jaakar dekh sakenge.</p>
-    <button id="btn-allow-cam">ALLOW CAMERA & START</button>
+  <div id="perm-gate">
+    <h2>CAMERA PERMISSION</h2>
+    <p>Pehle camera permission allow karein. Model ek jagah lock rahega aur aap aage-peeche, zoom aur chaaron taraf se dekh sakenge.</p>
+    <button id="btn-grant-cam">ALLOW CAMERA & START</button>
+    <button id="btn-open-chrome">OPEN IN CHROME</button>
+    <div id="perm-err"></div>
   </div>
 
-  <!-- Setup Controls (Hidden after Save & Lock) -->
-  <div id="setup-ui">
-    <div class="panel top-box">
+  <div id="ui">
+    <div class="card">
       <div class="row">
-        <label class="file-btn" for="glb-file">📁 Upload .GLB</label>
-        <input type="file" id="glb-file" accept=".glb,model/gltf-binary">
-        <button id="btn-rot">↻ Turn 45°</button>
-        <button id="btn-cam-perm">📷 Cam</button>
+        <label class="upload-btn" for="file-pick">📁 Upload .GLB</label>
+        <input type="file" id="file-pick" accept=".glb,model/gltf-binary">
+        <button id="btn-rot">↻ 45°</button>
+        <button id="btn-reset">🎯 Reset</button>
+        <button id="btn-reask">📷 Cam</button>
       </div>
 
-      <div class="slider-row">
+      <div class="slider-line">
         <span>Size</span>
-        <input type="range" id="size-slider" min="0.1" max="3.0" step="0.05" value="0.60">
-        <span class="val" id="size-val">0.60x</span>
+        <input type="range" id="sl-size" min="0.1" max="3.0" step="0.05" value="0.70">
+        <span class="val" id="val-size">0.70x</span>
       </div>
 
-      <div class="slider-row">
+      <div class="slider-line">
         <span>Ground Y</span>
-        <input type="range" id="y-slider" min="-1.5" max="0.8" step="0.02" value="-0.55">
-        <span class="val" id="y-val">-0.55m</span>
+        <input type="range" id="sl-y" min="-1.8" max="0.8" step="0.02" value="-0.60">
+        <span class="val" id="val-y">-0.60m</span>
+      </div>
+
+      <div class="slider-line">
+        <span>Zoom</span>
+        <input type="range" id="sl-zoom" min="0.6" max="3.5" step="0.05" value="1.00">
+        <span class="val" id="val-zoom">1.00x</span>
       </div>
     </div>
 
-    <div id="status-pill">GLB upload karein aur aage-peeche / door-nazdeek adjust karein</div>
+    <div id="status">Camera allow karein aur .GLB upload karein</div>
 
-    <div class="move-bar">
-      <div class="move-grid">
-        <button class="move-btn" id="m-fwd">⬆ Aage</button>
-        <button class="move-btn" id="m-back">⬇ Peeche</button>
-        <button class="move-btn" id="m-left">⬅ Bayein</button>
-        <button class="move-btn" id="m-right">➡ Dayein</button>
+    <div class="card">
+      <div class="grid-4">
+        <button class="hold-btn" data-k="fwd">⬆ Aage</button>
+        <button class="hold-btn" data-k="back">⬇ Peeche</button>
+        <button class="hold-btn" data-k="left">⬅ Bayein</button>
+        <button class="hold-btn" data-k="right">➡ Dayein</button>
       </div>
-      <div class="move-grid">
-        <button class="move-btn" id="m-near">🔍 Nazdeek</button>
-        <button class="move-btn" id="m-far">🔭 Door</button>
-        <button class="move-btn" id="m-up">🔼 Upar</button>
-        <button class="move-btn" id="m-down">🔽 Neeche</button>
+      <div class="grid-4">
+        <button class="hold-btn" data-k="up">🔼 Upar</button>
+        <button class="hold-btn" data-k="down">🔽 Neeche</button>
+        <button class="hold-btn" data-k="zoomIn">🔍 +Zoom</button>
+        <button class="hold-btn" data-k="zoomOut">🔎 -Zoom</button>
       </div>
-      <button id="btn-lock">🔒 SAVE & LOCK (FULLSCREEN CLEAN)</button>
+      <button class="btn-lock" id="btn-save-lock">🔒 SAVE & LOCK (CLEAN SCREEN)</button>
     </div>
   </div>
 
-  <!-- Transparent 3D Scene -->
-  <a-scene
-    id="scene"
-    embedded
-    renderer="alpha: true; antialias: true; colorManagement: true; physicallyCorrectLights: true; toneMapping: aces; exposure: 1.15;"
-    vr-mode-ui="enabled: false"
-    vr-controls-ui="enabled: false"
-    outside-view-rig>
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-    <a-light type="hemisphere" color="#ffffff" ground-color="#445566" intensity="0.95"></a-light>
-    <a-light type="directional" position="2 5 3" intensity="1.6"></a-light>
+    const videoEl = document.getElementById('cam-feed');
+    const canvasEl = document.getElementById('gl-canvas');
+    const permGate = document.getElementById('perm-gate');
+    const permErr = document.getElementById('perm-err');
+    const uiEl = document.getElementById('ui');
+    const statusEl = document.getElementById('status');
 
-    <!-- Camera stays outside & never clips inside model -->
-    <a-entity id="cam-rig" position="0 0 0">
-      <a-camera id="main-cam" position="0 0 0" look-controls="enabled: true; touchEnabled: true; magicWindowTrackingEnabled: true;" wasd-controls="enabled: false"></a-camera>
-    </a-entity>
-
-    <!-- World-Locked Model Container -->
-    <a-entity id="locked-root" position="0 -0.55 -2.2" rotation="0 0 0">
-      <a-entity id="model-node" scale="0.60 0.60 0.60"></a-entity>
-    </a-entity>
-  </a-scene>
-
-  <script>
-    const videoEl = document.getElementById('cam-video');
-    const permScreen = document.getElementById('perm-screen');
-    const setupUI = document.getElementById('setup-ui');
-    const fileInput = document.getElementById('glb-file');
-    const modelNode = document.getElementById('model-node');
-    const lockedRoot = document.getElementById('locked-root');
-    const camRig = document.getElementById('cam-rig');
-    const sizeSlider = document.getElementById('size-slider');
-    const sizeVal = document.getElementById('size-val');
-    const ySlider = document.getElementById('y-slider');
-    const yVal = document.getElementById('y-val');
-    const statusPill = document.getElementById('status-pill');
+    const slSize = document.getElementById('sl-size');
+    const valSize = document.getElementById('val-size');
+    const slY = document.getElementById('sl-y');
+    const valY = document.getElementById('val-y');
+    const slZoom = document.getElementById('sl-zoom');
+    const valZoom = document.getElementById('val-zoom');
 
     let isLocked = false;
     let blobUrl = null;
-    let tapHistory = [];
+    let tapTimes = [];
 
-    const moveState = {
+    const hold = {
       fwd: false, back: false, left: false, right: false,
-      near: false, far: false, up: false, down: false
+      up: false, down: false, zoomIn: false, zoomOut: false
     };
 
-    // Request Camera Permission explicitly
-    async function startCamera() {
+    // Three.js Setup
+    const renderer = new THREE.WebGLRenderer({
+      canvas: canvasEl,
+      alpha: true,
+      antialias: true
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    const scene = new THREE.Scene();
+
+    // Camera starts outside model and moves freely around the locked model
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.05, 100);
+    const defaultCamPos = new THREE.Vector3(0, 0, 0);
+    const camPos = defaultCamPos.clone();
+    camera.position.copy(camPos);
+
+    // Yaw / Pitch orientation (drag 1 finger to look around, or move phone)
+    let yaw = 0;
+    let pitch = 0;
+    let currentZoom = 1.0;
+
+    // Locked world anchor for the uploaded model (stays fixed in world space)
+    const defaultModelPos = new THREE.Vector3(0, -0.60, -2.5);
+    const worldAnchor = new THREE.Group();
+    worldAnchor.position.copy(defaultModelPos);
+    scene.add(worldAnchor);
+
+    const modelContainer = new THREE.Group();
+    modelContainer.scale.setScalar(0.70);
+    worldAnchor.add(modelContainer);
+
+    // Lighting
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x3b4958, 1.1);
+    scene.add(hemi);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.8);
+    dirLight.position.set(3, 6, 4);
+    scene.add(dirLight);
+
+    // GLB Loader
+    const loader = new GLTFLoader();
+    document.getElementById('file-pick').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+      blobUrl = URL.createObjectURL(file);
+      statusEl.textContent = `Loading ${file.name}...`;
+
+      loader.load(
+        blobUrl,
+        (gltf) => {
+          while (modelContainer.children.length > 0) {
+            modelContainer.remove(modelContainer.children[0]);
+          }
+          modelContainer.add(gltf.scene);
+          statusEl.textContent = `${file.name} locked! Aage-peeche / Zoom set karke Lock karein`;
+        },
+        undefined,
+        () => {
+          statusEl.textContent = "GLB load nahi ho paya. Sahi .glb file chunein.";
+        }
+      );
+    });
+
+    // Camera permission request helper
+    async function requestCameraPermission() {
+      permErr.textContent = '';
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        permErr.textContent = "Is browser mein camera API block hai. 'OPEN IN CHROME' dabayein.";
+        return false;
+      }
       try {
         if (videoEl.srcObject) {
-          videoEl.srcObject.getTracks().forEach(t => t.stop());
+          videoEl.srcObject.getTracks().forEach(track => track.stop());
         }
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: 'environment' },
-            width: { ideal: 1280 },
-            height: { ideal: 720 }
-          },
+          video: { facingMode: { ideal: 'environment' } },
           audio: false
         });
         videoEl.srcObject = stream;
         await videoEl.play();
-        permScreen.style.display = 'none';
-        statusPill.innerText = "Camera ON! .GLB upload karke position set karein";
+        permGate.style.display = 'none';
+        statusEl.textContent = "Camera ON! .GLB upload karein";
+        return true;
       } catch (err) {
-        statusPill.innerText = "Camera permission allow karein (Browser/App settings check karein)";
-        permScreen.style.display = 'flex';
+        permErr.textContent =
+          "Camera permission allow nahi hui. Phone Settings -> Apps -> Browser -> Permissions -> Camera ko Allow karein, ya 'OPEN IN CHROME' dabayein.";
+        return false;
       }
     }
 
-    document.getElementById('btn-allow-cam').addEventListener('click', async () => {
+    document.getElementById('btn-grant-cam').addEventListener('click', async () => {
       try {
         if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
           await document.documentElement.requestFullscreen();
         }
-      } catch (e) {}
-      await startCamera();
+      } catch (_) {}
+      await requestCameraPermission();
     });
 
-    document.getElementById('btn-cam-perm').addEventListener('click', startCamera);
-
-    // Upload any .GLB file
-    fileInput.addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      if (blobUrl) URL.revokeObjectURL(blobUrl);
-      blobUrl = URL.createObjectURL(file);
-      statusPill.innerText = `Loading ${file.name}...`;
-      modelNode.setAttribute('gltf-model', blobUrl);
+    document.getElementById('btn-reask').addEventListener('click', () => {
+      permGate.style.display = 'flex';
+      requestCameraPermission();
     });
 
-    modelNode.addEventListener('model-loaded', () => {
-      statusPill.innerText = "Model loaded! Bahar se set karke SAVE & LOCK dabayein";
+    // Open current page directly in external Chrome (useful if opened inside an in-app browser)
+    document.getElementById('btn-open-chrome').addEventListener('click', () => {
+      const url = window.location.href.replace(/^https?:\/\//i, '');
+      window.location.href = `intent://${url}#Intent;scheme=https;package=com.android.chrome;end`;
     });
 
-    sizeSlider.addEventListener('input', (e) => {
-      const s = parseFloat(e.target.value);
-      sizeVal.innerText = `${s.toFixed(2)}x`;
-      modelNode.setAttribute('scale', `${s} ${s} ${s}`);
+    // Sliders & Buttons
+    slSize.addEventListener('input', () => {
+      const s = parseFloat(slSize.value);
+      valSize.textContent = `${s.toFixed(2)}x`;
+      modelContainer.scale.setScalar(s);
     });
 
-    ySlider.addEventListener('input', (e) => {
-      const y = parseFloat(e.target.value);
-      yVal.innerText = `${y.toFixed(2)}m`;
-      const p = lockedRoot.getAttribute('position');
-      lockedRoot.setAttribute('position', `${p.x} ${y} ${p.z}`);
+    slY.addEventListener('input', () => {
+      const y = parseFloat(slY.value);
+      valY.textContent = `${y.toFixed(2)}m`;
+      worldAnchor.position.y = y;
+    });
+
+    function applyZoom(z) {
+      currentZoom = Math.min(3.5, Math.max(0.6, z));
+      slZoom.value = currentZoom.toFixed(2);
+      valZoom.textContent = `${currentZoom.toFixed(2)}x`;
+      camera.zoom = currentZoom;
+      camera.updateProjectionMatrix();
+    }
+
+    slZoom.addEventListener('input', () => {
+      applyZoom(parseFloat(slZoom.value));
     });
 
     document.getElementById('btn-rot').addEventListener('click', () => {
-      const r = lockedRoot.getAttribute('rotation');
-      lockedRoot.setAttribute('rotation', `${r.x} ${(r.y + 45) % 360} ${r.z}`);
+      modelContainer.rotation.y += THREE.MathUtils.degToRad(45);
     });
 
-    function bindMoveBtn(id, key) {
-      const el = document.getElementById(id);
-      const on = (e) => { e.preventDefault(); moveState[key] = true; el.classList.add('active'); };
-      const off = (e) => { e.preventDefault(); moveState[key] = false; el.classList.remove('active'); };
-      el.addEventListener('touchstart', on, { passive: false });
-      el.addEventListener('touchend', off, { passive: false });
-      el.addEventListener('touchcancel', off, { passive: false });
-      el.addEventListener('mousedown', on);
-      el.addEventListener('mouseup', off);
-      el.addEventListener('mouseleave', off);
-    }
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      camPos.copy(defaultCamPos);
+      worldAnchor.position.copy(defaultModelPos);
+      slY.value = defaultModelPos.y.toFixed(2);
+      valY.textContent = `${defaultModelPos.y.toFixed(2)}m`;
+      yaw = 0;
+      pitch = 0;
+      applyZoom(1.0);
+    });
 
-    bindMoveBtn('m-fwd', 'fwd');
-    bindMoveBtn('m-back', 'back');
-    bindMoveBtn('m-left', 'left');
-    bindMoveBtn('m-right', 'right');
-    bindMoveBtn('m-near', 'near');
-    bindMoveBtn('m-far', 'far');
-    bindMoveBtn('m-up', 'up');
-    bindMoveBtn('m-down', 'down');
+    // Hold buttons for Aage / Peeche / Bayein / Dayein / Upar / Neeche / Zoom
+    document.querySelectorAll('.hold-btn').forEach(btn => {
+      const k = btn.dataset.k;
+      const down = (e) => { e.preventDefault(); hold[k] = true; btn.classList.add('active'); };
+      const up = (e) => { e.preventDefault(); hold[k] = false; btn.classList.remove('active'); };
+      btn.addEventListener('touchstart', down, { passive: false });
+      btn.addEventListener('touchend', up, { passive: false });
+      btn.addEventListener('touchcancel', up, { passive: false });
+      btn.addEventListener('mousedown', down);
+      btn.addEventListener('mouseup', up);
+      btn.addEventListener('mouseleave', up);
+    });
 
-    // Save & Lock -> Hide all controls completely
-    document.getElementById('btn-lock').addEventListener('click', async () => {
+    // Single-finger drag to look around + Two-finger pinch to zoom
+    let lastX = 0;
+    let lastY = 0;
+    let lastPinchDist = null;
+
+    canvasEl.style.pointerEvents = 'auto';
+    canvasEl.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        lastX = e.touches[0].clientX;
+        lastY = e.touches[0].clientY;
+        lastPinchDist = null;
+      } else if (e.touches.length === 2) {
+        lastPinchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      }
+    }, { passive: true });
+
+    canvasEl.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 1 && lastPinchDist === null) {
+        const dx = e.touches[0].clientX - lastX;
+        const dy = e.touches[0].clientY - lastY;
+        lastX = e.touches[0].clientX;
+        lastY = e.touches[0].clientY;
+        yaw -= dx * 0.005;
+        pitch = Math.max(-1.2, Math.min(1.2, pitch - dy * 0.005));
+      } else if (e.touches.length === 2) {
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        if (lastPinchDist) {
+          const factor = dist / lastPinchDist;
+          applyZoom(currentZoom * factor);
+        }
+        lastPinchDist = dist;
+      }
+    }, { passive: true });
+
+    // SAVE & LOCK: Hide all controls for clean full-screen view
+    document.getElementById('btn-save-lock').addEventListener('click', async () => {
       isLocked = true;
-      setupUI.classList.add('locked');
+      uiEl.classList.add('locked');
       try {
         if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
           await document.documentElement.requestFullscreen();
         }
-      } catch (e) {}
+      } catch (_) {}
     });
 
-    // Triple-tap anywhere on screen to unlock controls if needed
+    // Triple tap anywhere on screen to bring controls back
     document.addEventListener('touchend', () => {
       if (!isLocked) return;
       const now = Date.now();
-      tapHistory = tapHistory.filter(t => now - t < 700);
-      tapHistory.push(now);
-      if (tapHistory.length >= 3) {
-        tapHistory = [];
+      tapTimes = tapTimes.filter(t => now - t < 700);
+      tapTimes.push(now);
+      if (tapTimes.length >= 3) {
+        tapTimes = [];
         isLocked = false;
-        setupUI.classList.remove('locked');
-        statusPill.innerText = "Controls unlocked";
+        uiEl.classList.remove('locked');
+        statusEl.textContent = "Unlocked";
       }
     });
 
-    // Keep camera outside model (minimum distance guard so you don't go inside car/bike)
-    AFRAME.registerComponent('outside-view-rig', {
-      tick() {
-        if (isLocked) return;
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
 
-        const rPos = camRig.getAttribute('position');
-        const mPos = lockedRoot.getAttribute('position');
-        const scale = parseFloat(sizeSlider.value);
+    // Render loop: model stays fixed at worldAnchor, camera moves around it outside
+    const forwardVec = new THREE.Vector3();
+    const rightVec = new THREE.Vector3();
 
-        const step = 0.025;
-        if (moveState.left) rPos.x -= step;
-        if (moveState.right) rPos.x += step;
-        if (moveState.up) rPos.y += step;
-        if (moveState.down) rPos.y -= step;
+    function animate() {
+      requestAnimationFrame(animate);
 
-        // Move camera closer/farther along Z relative to model
-        if (moveState.near) rPos.z -= step;
-        if (moveState.far) rPos.z += step;
+      if (!isLocked) {
+        const moveStep = 0.035;
+        camera.getWorldDirection(forwardVec);
+        forwardVec.y = 0;
+        if (forwardVec.lengthSq() > 0.0001) forwardVec.normalize();
+        else forwardVec.set(0, 0, -1);
 
-        // Move model forward/backward in scene depth
-        if (moveState.fwd) mPos.z -= step;
-        if (moveState.back) mPos.z += step;
+        rightVec.crossVectors(forwardVec, camera.up).normalize();
 
-        // Outside safety radius: prevent camera from going inside car/bike body
-        const minOutsideDist = Math.max(0.75, 1.35 * scale);
-        const dx = rPos.x - mPos.x;
-        const dy = rPos.y - mPos.y;
-        const dz = rPos.z - mPos.z;
-        const dist = Math.hypot(dx, dy, dz);
+        if (hold.fwd) camPos.addScaledVector(forwardVec, moveStep);
+        if (hold.back) camPos.addScaledVector(forwardVec, -moveStep);
+        if (hold.right) camPos.addScaledVector(rightVec, moveStep);
+        if (hold.left) camPos.addScaledVector(rightVec, -moveStep);
+        if (hold.up) camPos.y += moveStep;
+        if (hold.down) camPos.y -= moveStep;
 
-        if (dist < minOutsideDist && dist > 0.0001) {
-          const push = (minOutsideDist - dist) / dist;
-          rPos.x += dx * push;
-          rPos.y += dy * push;
-          rPos.z += dz * push;
+        if (hold.zoomIn) applyZoom(currentZoom + 0.03);
+        if (hold.zoomOut) applyZoom(currentZoom - 0.03);
+
+        // Keep camera outside model center so you never clip inside car/bike
+        const s = parseFloat(slSize.value);
+        const minRadius = Math.max(0.9, 1.4 * s);
+        const offset = camPos.clone().sub(worldAnchor.position);
+        const dist = offset.length();
+        if (dist < minRadius && dist > 0.0001) {
+          offset.setLength(minRadius);
+          camPos.copy(worldAnchor.position).add(offset);
         }
-
-        camRig.setAttribute('position', rPos);
-        lockedRoot.setAttribute('position', mPos);
       }
-    });
+
+      camera.position.copy(camPos);
+      camera.rotation.order = 'YXZ';
+      camera.rotation.y = yaw;
+      camera.rotation.x = pitch;
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
   </script>
 </body>
 </html>
