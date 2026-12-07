@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>3D World Lock Viewer</title>
+  <title>Car & Character GLB Drive Studio</title>
   <script type="importmap">
     {
       "imports": {
@@ -26,8 +26,9 @@
       width: 100vw;
       height: 100vh;
       overflow: hidden;
-      background: #000;
+      background: radial-gradient(circle at top, #18263b 0%, #090d16 70%, #05070c 100%);
       font-family: system-ui, -apple-system, sans-serif;
+      color: #eef8ff;
       touch-action: none;
     }
 
@@ -38,9 +39,10 @@
       height: 100vh;
       object-fit: cover;
       z-index: 1;
+      display: none;
     }
 
-    #three-canvas {
+    #gl-view {
       position: fixed;
       inset: 0;
       width: 100vw;
@@ -51,28 +53,23 @@
     #hud {
       position: fixed;
       inset: 0;
-      z-index: 20;
+      z-index: 10;
       pointer-events: none;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 14px;
+      padding: 12px;
     }
 
-    #hud.locked {
-      display: none !important;
-    }
-
-    .card {
+    .glass {
       pointer-events: auto;
-      background: rgba(10, 16, 26, 0.78);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      background: rgba(10, 16, 28, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid rgba(0, 240, 255, 0.35);
       border-radius: 14px;
-      padding: 12px;
-      color: #eef9ff;
-      max-width: 420px;
+      padding: 10px 12px;
+      max-width: 440px;
       width: 100%;
       align-self: center;
     }
@@ -81,60 +78,48 @@
       display: flex;
       gap: 8px;
       align-items: center;
-      margin-bottom: 10px;
+      justify-content: space-between;
+      margin-bottom: 8px;
     }
 
     .row:last-child {
       margin-bottom: 0;
     }
 
-    label.upload-btn {
-      flex: 1;
-      text-align: center;
-      background: rgba(0, 240, 255, 0.16);
+    button, label.up-btn {
+      background: rgba(0, 240, 255, 0.14);
       color: #00f0ff;
       border: 1px solid #00f0ff;
       border-radius: 10px;
-      padding: 10px;
-      font-size: 13px;
+      padding: 8px 11px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
+      text-align: center;
+    }
+
+    button.active, button:active, label.up-btn:active {
+      background: #00f0ff;
+      color: #050912;
+    }
+
+    label.up-btn {
+      flex: 1;
     }
 
     input[type="file"] {
       display: none;
     }
 
-    button {
-      background: rgba(0, 240, 255, 0.14);
-      color: #00f0ff;
-      border: 1px solid #00f0ff;
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    button:active {
-      background: #00f0ff;
-      color: #05080f;
-    }
-
-    .slider-row {
+    .slider-line {
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-size: 13px;
-      margin-bottom: 8px;
+      gap: 8px;
+      font-size: 12px;
     }
 
-    .slider-row:last-child {
-      margin-bottom: 0;
-    }
-
-    .slider-row span.val {
-      min-width: 50px;
+    .slider-line span.val {
+      min-width: 48px;
       text-align: right;
       color: #00f0ff;
       font-weight: 700;
@@ -145,114 +130,100 @@
       accent-color: #00f0ff;
     }
 
-    #lock-btn {
-      width: 100%;
-      background: #00f0ff;
-      color: #05080f;
-      border: none;
-      padding: 13px;
-      font-size: 14px;
-      font-weight: 800;
-      border-radius: 12px;
-    }
-
-    #status-bar {
+    #status-pill {
       align-self: center;
-      background: rgba(10, 16, 26, 0.82);
-      border: 1px solid rgba(0, 240, 255, 0.35);
+      background: rgba(10, 16, 28, 0.82);
+      border: 1px solid rgba(0, 240, 255, 0.32);
       color: #00f0ff;
-      font-size: 12px;
-      padding: 6px 14px;
+      font-size: 11px;
+      padding: 5px 12px;
       border-radius: 999px;
       text-align: center;
-      max-width: 92%;
     }
 
-    #start-gate {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: #05080f;
+    .drive-pad {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      max-width: 440px;
+      width: 100%;
+      align-self: center;
+      pointer-events: none;
+    }
+
+    .group {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .round-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pedal-btn {
+      width: 66px;
+      height: 70px;
+      border-radius: 14px;
+      font-size: 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 24px;
-      text-align: center;
-      color: #fff;
-    }
-
-    #start-gate h2 {
-      color: #00f0ff;
-      margin: 0 0 8px;
-    }
-
-    #start-gate p {
-      color: #a8c0d4;
-      font-size: 13px;
-      max-width: 330px;
-      line-height: 1.5;
-      margin: 0 0 18px;
-    }
-
-    #btn-start {
-      background: #00f0ff;
-      color: #05080f;
-      border: none;
-      padding: 14px 26px;
-      font-size: 15px;
-      font-weight: 800;
-      border-radius: 12px;
-      margin-bottom: 10px;
-    }
-
-    #gate-err {
-      color: #ff8080;
-      font-size: 12px;
-      max-width: 330px;
-      margin-top: 8px;
-      line-height: 1.4;
+      line-height: 1.25;
     }
   </style>
 </head>
 <body>
 
   <video id="cam-bg" autoplay playsinline muted></video>
-
-  <div id="start-gate">
-    <h2>3D CAMERA VIEW</h2>
-    <p>Camera allow karein. Model ek jagah fixed rahega aur aap 1-finger drag + pinch se chaaron taraf ghoom kar dekh sakenge.</p>
-    <button id="btn-start">START CAMERA</button>
-    <button id="btn-open-chrome">OPEN IN CHROME</button>
-    <div id="gate-err"></div>
-  </div>
+  <canvas id="gl-view"></canvas>
 
   <div id="hud">
-    <div class="card">
+    <div class="glass">
       <div class="row">
-        <label class="upload-btn" for="glb-input">📁 Upload .GLB</label>
-        <input type="file" id="glb-input" accept=".glb,model/gltf-binary,*/*">
-        <button id="btn-rot">↻ 45°</button>
-        <button id="btn-reset">🎯 Reset</button>
+        <div style="display:flex; gap:6px;">
+          <button id="tab-car" class="active">🚗 Car</button>
+          <button id="tab-char">🧍 Character</button>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button id="btn-cam">📷 Cam BG</button>
+          <button id="btn-reset">🎯 Reset</button>
+        </div>
       </div>
 
-      <div class="slider-row">
+      <div class="row">
+        <label class="up-btn" id="lbl-upload-car" for="input-car">📁 Upload Car (.GLB)</label>
+        <input type="file" id="input-car" accept=".glb,.jlb,model/gltf-binary,*/*">
+
+        <label class="up-btn" id="lbl-upload-char" for="input-char" style="display:none;">📁 Upload Character (.GLB)</label>
+        <input type="file" id="input-char" accept=".glb,.jlb,model/gltf-binary,*/*">
+      </div>
+
+      <div class="slider-line">
         <span>Size</span>
-        <input type="range" id="sl-size" min="0.05" max="2.5" step="0.05" value="0.70">
-        <span class="val" id="val-size">0.70x</span>
-      </div>
-
-      <div class="slider-row">
-        <span>Height Y</span>
-        <input type="range" id="sl-y" min="-1.5" max="0.8" step="0.05" value="-0.50">
-        <span class="val" id="val-y">-0.50m</span>
+        <input type="range" id="sl-size" min="0.1" max="3.0" step="0.05" value="1.00">
+        <span class="val" id="val-size">1.00x</span>
       </div>
     </div>
 
-    <div id="status-bar">Upload .GLB par tap karke apni file chunein</div>
+    <div id="status-pill">Car या Character GLB अपलोड करें और नीचे के बटन से चलाएँ</div>
 
-    <div class="card">
-      <button id="lock-btn">🔒 SAVE & LOCK (CLEAN SCREEN)</button>
+    <div class="drive-pad">
+      <div class="group">
+        <button class="round-btn ctrl" data-k="left">◀</button>
+        <button class="round-btn ctrl" data-k="right">▶</button>
+      </div>
+      <div class="group">
+        <button class="pedal-btn ctrl" data-k="rev"><span id="txt-rev">REV</span>▼</button>
+        <button class="pedal-btn ctrl" data-k="gas"><span id="txt-gas">GAS</span>▲</button>
+      </div>
     </div>
   </div>
 
@@ -262,257 +233,294 @@
     import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
     const videoEl = document.getElementById('cam-bg');
-    const startGate = document.getElementById('start-gate');
-    const gateErr = document.getElementById('gate-err');
-    const hudEl = document.getElementById('hud');
-    const statusBar = document.getElementById('status-bar');
+    const canvasEl = document.getElementById('gl-view');
+    const statusPill = document.getElementById('status-pill');
+    const tabCar = document.getElementById('tab-car');
+    const tabChar = document.getElementById('tab-char');
+    const lblUploadCar = document.getElementById('lbl-upload-car');
+    const lblUploadChar = document.getElementById('lbl-upload-char');
     const slSize = document.getElementById('sl-size');
     const valSize = document.getElementById('val-size');
-    const slY = document.getElementById('sl-y');
-    const valY = document.getElementById('val-y');
+    const txtGas = document.getElementById('txt-gas');
+    const txtRev = document.getElementById('txt-rev');
 
-    let isLocked = false;
-    let blobUrl = null;
-    let tapHistory = [];
+    let activeSlot = 'car'; // 'car' | 'char'
+    let camActive = false;
+    const keys = { gas: false, rev: false, left: false, right: false };
+
+    const slotState = {
+      car: {
+        group: new THREE.Group(),
+        holder: new THREE.Group(),
+        scale: 1.0,
+        speed: 0,
+        blobUrl: null,
+        mixer: null,
+        actions: {}
+      },
+      char: {
+        group: new THREE.Group(),
+        holder: new THREE.Group(),
+        scale: 1.0,
+        speed: 0,
+        blobUrl: null,
+        mixer: null,
+        actions: {},
+        activeAnim: ''
+      }
+    };
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      canvas: canvasEl,
       alpha: true,
+      antialias: true,
       powerPreference: 'high-performance'
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.2;
-    renderer.domElement.id = 'three-canvas';
-    document.body.appendChild(renderer.domElement);
+    renderer.toneMappingExposure = 1.25;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const scene = new THREE.Scene();
 
-    // Environment reflection map for realistic car/bike metal & glass
+    // Environment map for realistic paint, chrome & glass reflections
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 1.2;
+    scene.environmentIntensity = 1.35;
 
-    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.05, 100);
+    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.05, 120);
+    camera.position.set(0, 1.8, 5.2);
 
-    // Fixed world position of the uploaded model
-    const anchorGroup = new THREE.Group();
-    anchorGroup.position.set(0, -0.50, 0);
-    scene.add(anchorGroup);
-
-    const modelGroup = new THREE.Group();
-    modelGroup.scale.setScalar(0.70);
-    anchorGroup.add(modelGroup);
-
-    // Soft ground contact shadow under model
-    const shCanvas = document.createElement('canvas');
-    shCanvas.width = 256;
-    shCanvas.height = 256;
-    const ctx = shCanvas.getContext('2d');
-    const g = ctx.createRadialGradient(128, 128, 12, 128, 128, 120);
-    g.addColorStop(0, 'rgba(0,0,0,0.58)');
-    g.addColorStop(0.65, 'rgba(0,0,0,0.2)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 256, 256);
-
-    const shadowDisc = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.2, 3.2).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({
-        map: new THREE.CanvasTexture(shCanvas),
-        transparent: true,
-        depthWrite: false
-      })
+    // Ground plane with soft shadow & subtle grid when camera background is off
+    const groundMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2),
+      new THREE.ShadowMaterial({ opacity: 0.35 })
     );
-    shadowDisc.position.y = 0.002;
-    anchorGroup.add(shadowDisc);
+    groundMesh.receiveShadow = true;
+    scene.add(groundMesh);
 
-    // Lighting
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x3b4958, 1.0));
-    const dirLight = new THREE.DirectionalLight(0xfff7ea, 2.0);
-    dirLight.position.set(3, 6, 4);
-    scene.add(dirLight);
+    const gridHelper = new THREE.GridHelper(30, 30, 0x00f0ff, 0x223248);
+    gridHelper.position.y = 0.001;
+    scene.add(gridHelper);
 
-    // Default visible test bike/car block until user uploads .glb
-    const demoMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(0.7, 0.45, 1.3),
-      new THREE.MeshStandardMaterial({ color: 0x00f0ff, metalness: 0.75, roughness: 0.22 })
+    // Lighting for strong highlights & reflections on car/character
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x394b5e, 1.0));
+
+    const keyLight = new THREE.DirectionalLight(0xfff7e8, 2.2);
+    keyLight.position.set(4, 8, 5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x7be7ff, 1.1);
+    rimLight.position.set(-5, 4, -4);
+    scene.add(rimLight);
+
+    // Setup Car & Character slots in scene
+    slotState.car.group.position.set(-0.8, 0, 0);
+    slotState.car.group.add(slotState.car.holder);
+    scene.add(slotState.car.group);
+
+    slotState.char.group.position.set(1.2, 0, 0.5);
+    slotState.char.group.add(slotState.char.holder);
+    scene.add(slotState.char.group);
+
+    // Default sample meshes until user uploads .glb files
+    const carSample = new THREE.Mesh(
+      new THREE.BoxGeometry(1.1, 0.55, 2.1),
+      new THREE.MeshStandardMaterial({ color: 0x00d8ff, metalness: 0.85, roughness: 0.18 })
     );
-    demoMesh.position.y = 0.225;
-    modelGroup.add(demoMesh);
+    carSample.position.y = 0.275;
+    carSample.castShadow = true;
+    carSample.receiveShadow = true;
+    slotState.car.holder.add(carSample);
 
-    // Camera orbit parameters around fixed anchorGroup
-    let yaw = 0;
-    let pitch = 0.22;
-    let radius = 3.0;
+    const charSample = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.25, 0.9, 8, 16),
+      new THREE.MeshStandardMaterial({ color: 0xffb84d, metalness: 0.2, roughness: 0.55 })
+    );
+    charSample.position.y = 0.7;
+    charSample.castShadow = true;
+    charSample.receiveShadow = true;
+    slotState.char.holder.add(charSample);
 
-    // Upload & load .GLB file
+    // Switch between Car & Character mode
+    function selectSlot(slot) {
+      activeSlot = slot;
+      tabCar.classList.toggle('active', slot === 'car');
+      tabChar.classList.toggle('active', slot === 'char');
+      lblUploadCar.style.display = slot === 'car' ? 'block' : 'none';
+      lblUploadChar.style.display = slot === 'char' ? 'block' : 'none';
+
+      txtGas.textContent = slot === 'car' ? 'GAS' : 'WALK';
+      txtRev.textContent = slot === 'car' ? 'REV' : 'BACK';
+
+      const cur = slotState[slot];
+      slSize.value = cur.scale.toFixed(2);
+      valSize.textContent = `${cur.scale.toFixed(2)}x`;
+      statusPill.textContent = `${slot === 'car' ? 'Car' : 'Character'} मोड active`;
+    }
+
+    tabCar.addEventListener('click', () => selectSlot('car'));
+    tabChar.addEventListener('click', () => selectSlot('char'));
+
+    // GLB Loader helper for separate Car and Character files
     const loader = new GLTFLoader();
-    document.getElementById('glb-input').addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
+
+    function handleModelUpload(slot, file) {
       if (!file) return;
+      const st = slotState[slot];
+      if (st.blobUrl) URL.revokeObjectURL(st.blobUrl);
+      st.blobUrl = URL.createObjectURL(file);
+      st.mixer = null;
+      st.actions = {};
+      st.activeAnim = '';
 
-      if (!file.name.toLowerCase().endsWith('.glb')) {
-        statusBar.textContent = "Kripya .glb file chunein!";
-        return;
-      }
-
-      if (blobUrl) URL.revokeObjectURL(blobUrl);
-      blobUrl = URL.createObjectURL(file);
-      statusBar.textContent = `Loading ${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB)...`;
+      statusPill.textContent = `${file.name} लोड हो रहा है...`;
 
       loader.load(
-        blobUrl,
+        st.blobUrl,
         (gltf) => {
-          while (modelGroup.children.length > 0) {
-            modelGroup.remove(modelGroup.children[0]);
+          while (st.holder.children.length > 0) {
+            st.holder.remove(st.holder.children[0]);
           }
 
-          // Normalize large models so they fit nicely in view
-          const box = new THREE.Box3().setFromObject(gltf.scene);
+          const model = gltf.scene;
+          const box = new THREE.Box3().setFromObject(model);
           const size = new THREE.Vector3();
           box.getSize(size);
           const maxDim = Math.max(size.x, size.y, size.z) || 1;
-          const normScale = 1.6 / maxDim;
-          gltf.scene.scale.setScalar(normScale);
+          const targetSize = slot === 'car' ? 2.2 : 1.5;
+          const norm = targetSize / maxDim;
+          model.scale.setScalar(norm);
 
-          // Center horizontally and place bottom on y = 0
-          const scaledBox = new THREE.Box3().setFromObject(gltf.scene);
+          const sBox = new THREE.Box3().setFromObject(model);
           const center = new THREE.Vector3();
-          scaledBox.getCenter(center);
-          gltf.scene.position.x -= center.x;
-          gltf.scene.position.z -= center.z;
-          gltf.scene.position.y -= scaledBox.min.y;
+          sBox.getCenter(center);
+          model.position.x -= center.x;
+          model.position.z -= center.z;
+          model.position.y -= sBox.min.y;
 
-          gltf.scene.traverse((child) => {
-            if (child.isMesh && child.material) {
-              child.material.envMapIntensity = 1.35;
-              child.material.needsUpdate = true;
+          model.traverse((obj) => {
+            if (obj.isMesh) {
+              obj.castShadow = true;
+              obj.receiveShadow = true;
+              if (obj.material) {
+                obj.material.envMapIntensity = slot === 'car' ? 1.5 : 1.1;
+                obj.material.needsUpdate = true;
+              }
             }
           });
 
-          modelGroup.add(gltf.scene);
-          statusBar.textContent = `${file.name} load ho gaya! Ghoom kar dekhein ya SAVE & LOCK dabayein`;
+          st.holder.add(model);
+
+          if (gltf.animations && gltf.animations.length > 0) {
+            st.mixer = new THREE.AnimationMixer(model);
+            gltf.animations.forEach((clip) => {
+              st.actions[clip.name.toLowerCase()] = st.mixer.clipAction(clip);
+            });
+          }
+
+          statusPill.textContent = `${file.name} तैयार है! चलाएँ`;
         },
         undefined,
-        (err) => {
-          console.error(err);
-          statusBar.textContent = "GLB load nahi ho paya. File chhoti/valid .glb honi chahiye.";
+        () => {
+          statusPill.textContent = "फ़ाइल लोड नहीं हो सकी। सही .glb फ़ाइल चुनें।";
         }
       );
-    });
-
-    // Start Camera without forcing WebXR crash
-    async function startCamera() {
-      gateErr.textContent = '';
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        gateErr.textContent = "Camera ke liye 'OPEN IN CHROME' dabayein.";
-        return;
-      }
-      try {
-        if (videoEl.srcObject) {
-          videoEl.srcObject.getTracks().forEach(t => t.stop());
-        }
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
-          audio: false
-        });
-        videoEl.srcObject = stream;
-        await videoEl.play();
-        startGate.style.display = 'none';
-      } catch (err) {
-        gateErr.textContent =
-          "Camera permission allow nahi hui. Chrome Settings -> Site Settings -> Camera -> Allow karein.";
-      }
     }
 
-    document.getElementById('btn-start').addEventListener('click', startCamera);
+    document.getElementById('input-car').addEventListener('change', (e) => {
+      handleModelUpload('car', e.target.files && e.target.files[0]);
+    });
 
-    document.getElementById('btn-open-chrome').addEventListener('click', () => {
-      const cleanUrl = window.location.href.replace(/^https?:\/\//i, '');
-      window.location.href = `intent://${cleanUrl}#Intent;scheme=https;package=com.android.chrome;end`;
+    document.getElementById('input-char').addEventListener('change', (e) => {
+      handleModelUpload('char', e.target.files && e.target.files[0]);
     });
 
     slSize.addEventListener('input', () => {
       const s = parseFloat(slSize.value);
       valSize.textContent = `${s.toFixed(2)}x`;
-      modelGroup.scale.setScalar(s);
+      slotState[activeSlot].scale = s;
+      slotState[activeSlot].holder.scale.setScalar(s);
     });
 
-    slY.addEventListener('input', () => {
-      const y = parseFloat(slY.value);
-      valY.textContent = `${y.toFixed(2)}m`;
-      anchorGroup.position.y = y;
-    });
-
-    document.getElementById('btn-rot').addEventListener('click', () => {
-      modelGroup.rotation.y += THREE.MathUtils.degToRad(45);
+    document.getElementById('btn-cam').addEventListener('click', async () => {
+      if (!camActive) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' } },
+            audio: false
+          });
+          videoEl.srcObject = stream;
+          await videoEl.play();
+          videoEl.style.display = 'block';
+          gridHelper.visible = false;
+          camActive = true;
+          document.getElementById('btn-cam').classList.add('active');
+        } catch (_) {
+          statusPill.textContent = "कैमरा परमिशन नहीं मिली।";
+        }
+      } else {
+        if (videoEl.srcObject) {
+          videoEl.srcObject.getTracks().forEach(t => t.stop());
+        }
+        videoEl.style.display = 'none';
+        gridHelper.visible = true;
+        camActive = false;
+        document.getElementById('btn-cam').classList.remove('active');
+      }
     });
 
     document.getElementById('btn-reset').addEventListener('click', () => {
-      yaw = 0;
-      pitch = 0.22;
-      radius = 3.0;
+      slotState.car.group.position.set(-0.8, 0, 0);
+      slotState.car.group.rotation.set(0, 0, 0);
+      slotState.car.speed = 0;
+      slotState.char.group.position.set(1.2, 0, 0.5);
+      slotState.char.group.rotation.set(0, 0, 0);
+      camera.position.set(0, 1.8, 5.2);
     });
 
-    // 1-finger drag to orbit around model + 2-finger pinch to move closer/farther
-    let lastX = 0;
-    let lastY = 0;
-    let lastPinch = null;
+    // Drive / Walk button bindings
+    document.querySelectorAll('.ctrl').forEach(btn => {
+      const k = btn.dataset.k;
+      const on = (e) => { e.preventDefault(); keys[k] = true; btn.classList.add('active'); };
+      const off = (e) => { e.preventDefault(); keys[k] = false; btn.classList.remove('active'); };
+      btn.addEventListener('touchstart', on, { passive: false });
+      btn.addEventListener('touchend', off, { passive: false });
+      btn.addEventListener('touchcancel', off, { passive: false });
+      btn.addEventListener('mousedown', on);
+      btn.addEventListener('mouseup', off);
+      btn.addEventListener('mouseleave', off);
+    });
 
-    renderer.domElement.addEventListener('touchstart', (e) => {
+    // Touch drag on canvas to orbit camera around active object
+    let dragX = 0;
+    let dragY = 0;
+    let camYaw = 0;
+    let camPitch = 0.35;
+    let camDist = 5.5;
+
+    canvasEl.addEventListener('touchstart', (e) => {
       if (e.touches.length === 1) {
-        lastX = e.touches[0].clientX;
-        lastY = e.touches[0].clientY;
-        lastPinch = null;
-      } else if (e.touches.length === 2) {
-        lastPinch = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
+        dragX = e.touches[0].clientX;
+        dragY = e.touches[0].clientY;
       }
     }, { passive: true });
 
-    renderer.domElement.addEventListener('touchmove', (e) => {
-      if (e.touches.length === 1 && lastPinch === null) {
-        const dx = e.touches[0].clientX - lastX;
-        const dy = e.touches[0].clientY - lastY;
-        lastX = e.touches[0].clientX;
-        lastY = e.touches[0].clientY;
-        yaw -= dx * 0.008;
-        pitch = Math.max(0.05, Math.min(1.35, pitch + dy * 0.006));
-      } else if (e.touches.length === 2) {
-        const dist = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
-        if (lastPinch) {
-          radius = Math.min(8.0, Math.max(0.9, radius * (lastPinch / dist)));
-        }
-        lastPinch = dist;
+    canvasEl.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 1) {
+        const dx = e.touches[0].clientX - dragX;
+        const dy = e.touches[0].clientY - dragY;
+        dragX = e.touches[0].clientX;
+        dragY = e.touches[0].clientY;
+        camYaw -= dx * 0.008;
+        camPitch = Math.max(0.08, Math.min(1.3, camPitch + dy * 0.006));
       }
     }, { passive: true });
-
-    // Lock screen cleanly
-    document.getElementById('lock-btn').addEventListener('click', () => {
-      isLocked = true;
-      hudEl.classList.add('locked');
-    });
-
-    // Triple tap anywhere to bring controls back
-    document.addEventListener('touchend', () => {
-      if (!isLocked) return;
-      const now = Date.now();
-      tapHistory = tapHistory.filter(t => now - t < 700);
-      tapHistory.push(now);
-      if (tapHistory.length >= 3) {
-        tapHistory = [];
-        isLocked = false;
-        hudEl.classList.remove('locked');
-      }
-    });
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -520,20 +528,85 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    const lookAtTarget = new THREE.Vector3();
+    const clock = new THREE.Clock();
+    const lookTarget = new THREE.Vector3();
+
+    function playCharacterAnim(moving) {
+      const st = slotState.char;
+      const names = Object.keys(st.actions);
+      if (names.length === 0) return;
+
+      const next = moving ? 'move' : 'idle';
+      if (st.activeAnim === next) return;
+      st.activeAnim = next;
+
+      Object.values(st.actions).forEach(act => act.stop());
+      if (moving) {
+        const walkKey = names.find(n => /walk|run|jog|move/i.test(n)) || names[0];
+        st.actions[walkKey].play();
+      } else {
+        const idleKey = names.find(n => /idle|stand|breath/i.test(n));
+        if (idleKey) st.actions[idleKey].play();
+      }
+    }
 
     function animate() {
       requestAnimationFrame(animate);
+      const dt = clock.getDelta();
 
-      const horiz = Math.cos(pitch) * radius;
-      camera.position.set(
-        anchorGroup.position.x + Math.sin(yaw) * horiz,
-        anchorGroup.position.y + Math.sin(pitch) * radius,
-        anchorGroup.position.z + Math.cos(yaw) * horiz
+      // 1. Update Car driving
+      const car = slotState.car;
+      if (activeSlot === 'car') {
+        if (keys.gas) car.speed = Math.min(car.speed + 0.003, 0.09);
+        else if (keys.rev) car.speed = Math.max(car.speed - 0.003, -0.055);
+        else car.speed *= 0.94;
+        if (Math.abs(car.speed) < 0.0004) car.speed = 0;
+
+        if (Math.abs(car.speed) > 0.001) {
+          const dir = car.speed >= 0 ? 1 : -1;
+          if (keys.left) car.group.rotation.y += 0.035 * dir;
+          if (keys.right) car.group.rotation.y -= 0.035 * dir;
+        }
+        car.group.position.x += Math.sin(car.group.rotation.y) * car.speed;
+        car.group.position.z += Math.cos(car.group.rotation.y) * car.speed;
+      } else {
+        car.speed *= 0.92;
+        car.group.position.x += Math.sin(car.group.rotation.y) * car.speed;
+        car.group.position.z += Math.cos(car.group.rotation.y) * car.speed;
+      }
+
+      // 2. Update Character walking
+      const char = slotState.char;
+      let charMoving = false;
+      if (activeSlot === 'char') {
+        if (keys.left) char.group.rotation.y += 0.045;
+        if (keys.right) char.group.rotation.y -= 0.045;
+        if (keys.gas) {
+          char.group.position.x += Math.sin(char.group.rotation.y) * 0.032;
+          char.group.position.z += Math.cos(char.group.rotation.y) * 0.032;
+          charMoving = true;
+        } else if (keys.rev) {
+          char.group.position.x -= Math.sin(char.group.rotation.y) * 0.022;
+          char.group.position.z -= Math.cos(char.group.rotation.y) * 0.022;
+          charMoving = true;
+        }
+      }
+      playCharacterAnim(charMoving);
+      if (char.mixer) char.mixer.update(dt);
+
+      // 3. Smooth camera follow around active Car or Character
+      const focusObj = slotState[activeSlot].group;
+      const horiz = Math.cos(camPitch) * camDist;
+      camera.position.lerp(
+        new THREE.Vector3(
+          focusObj.position.x + Math.sin(camYaw) * horiz,
+          focusObj.position.y + Math.sin(camPitch) * camDist,
+          focusObj.position.z + Math.cos(camYaw) * horiz
+        ),
+        0.12
       );
-
-      lookAtTarget.set(anchorGroup.position.x, anchorGroup.position.y + 0.4, anchorGroup.position.z);
-      camera.lookAt(lookAtTarget);
+      lookTarget.set(focusObj.position.x, focusObj.position.y + 0.6, focusObj.position.z);
+      camera.lookAt(lookTarget);
 
       renderer.render(scene, camera);
     }
